@@ -238,14 +238,13 @@ CREATE TABLE auth_remember (
 CREATE Table devis (
     id INT AUTO_INCREMENT PRIMARY KEY,
     reservation_id INT NOT NULL UNIQUE,
-    description_intervation TEXT NOT NULL,
-    montant DECIMAL(6,2) NOT NULL,
+    description_intervention TEXT NOT NULL,
     statut ENUM('en_attente', 'accepte', 'refuse') NOT NULL DEFAULT 'en_attente',
     date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     main_oeuvre DECIMAL(6,2) NOT NULL,
-    cout_materiel DECIMAL(6,2) NOT NULL,
-    delai_reparation INT NOT NULL, -- en heures, jours
-    remarques_facultatives TEXT NULL,
+    cout_pieces DECIMAL(6,2) NOT NULL,
+    delai_jours INT NOT NULL,
+    remarque TEXT NULL,
     CONSTRAINT fk_devis_reservation
         FOREIGN KEY (reservation_id) REFERENCES reservation(id)
         ON DELETE CASCADE

@@ -1,0 +1,43 @@
+<h1>Réinitialiser mon mot de passe</h1>
+
+<p class="muted">
+    Renseignez votre email, votre <strong>mot secret</strong> (défini dans votre profil)
+    puis choisissez un nouveau mot de passe.<br>
+    🔒 Sécurité : après <strong>3 tentatives</strong> avec un mot secret incorrect,
+    la récupération est bloquée pendant 15 minutes.
+</p>
+
+{% if errors %}
+    <div class="alert alert-error">
+        <ul>
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+{% if succes %}
+    <div class="alert alert-success">
+        Votre mot de passe a été modifié avec succès.
+        <a href="{{ url('connexion') }}">Vous pouvez maintenant vous connecter.</a>
+    </div>
+{% else %}
+    <form method="post" class="form">
+        <label>Email
+            <input type="email" name="email" value="{{ form_data.get('email', '') }}" required>
+        </label>
+        <label>Mot secret
+            <input type="password" name="mot_secret" required>
+        </label>
+        <label>Nouveau mot de passe (8 caractères min., majuscule, minuscule, chiffre, caractère spécial)
+            <input type="password" name="mot_de_passe" required>
+        </label>
+        <label>Confirmation du nouveau mot de passe
+            <input type="password" name="confirmation" required>
+        </label>
+        <button type="submit">Réinitialiser mon mot de passe</button>
+    </form>
+{% endif %}
+
+<p><a href="{{ url('connexion') }}">&larr; Retour à la connexion</a></p>

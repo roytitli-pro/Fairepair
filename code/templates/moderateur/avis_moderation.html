@@ -1,0 +1,59 @@
+<h1>Modération des avis</h1>
+
+<h2>Avis en attente ({{ avisAModerer|length }})</h2>
+
+{% if not avisAModerer %}
+    <p class="muted">Aucun avis en attente de modération.</p>
+{% else %}
+    {% for a in avisAModerer %}
+        <div class="card">
+            <p><strong>⭐ {{ a.note|int }}/5</strong> — {{ a.cli_prenom ~ ' ' ~ a.cli_nom }} sur <em>{{ a.service_titre }}</em>
+                <span class="muted">({{ a.date_avis|date_fr_court }})</span></p>
+            <p>{{ a.commentaire|nl2br }}</p>
+            <div class="actions">
+                <form method="post">
+                    <input type="hidden" name="avis_id" value="{{ a.id|int }}">
+                    <input type="hidden" name="action" value="valider">
+                    <button type="submit" class="btn btn-small">✅ Valider</button>
+                </form>
+                <form method="post" onsubmit="return confirm('Supprimer définitivement cet avis ?');">
+                    <input type="hidden" name="avis_id" value="{{ a.id|int }}">
+                    <input type="hidden" name="action" value="supprimer">
+                    <button type="submit" class="btn btn-small btn-danger">🗑 Supprimer</button>
+                </form>
+            </div>
+        </div>
+    {% endfor %}
+{% endif %}
+
+{% if avisModeres %}
+    <h2>Avis déjà modérés ({{ avisModeres|length }})</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Note</th>
+                <th>Commentaire</th>
+                <th>Service</th>
+                <th>Validé par</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for a in avisModeres %}
+            <tr>
+                <td>⭐ {{ a.note|int }}/5</td>
+                <td>{{ (a.commentaire or '')|tronquer(60) }}</td>
+                <td>{{ a.service_titre }}</td>
+                <td>{{ a.mod_prenom ~ ' ' ~ a.mod_nom }}</td>
+                <td>
+                    <form method="post" onsubmit="return confirm('Supprimer définitivement cet avis ?');">
+                        <input type="hidden" name="avis_id" value="{{ a.id|int }}">
+                        <input type="hidden" name="action" value="supprimer">
+                        <button type="submit" class="btn btn-small btn-danger">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endif %}

@@ -1,0 +1,66 @@
+{% set menus = {
+    'client': [
+        {'route': 'mesReservations', 'libelle': 'Mes réservations', 'icone': '📅'},
+        {'route': 'accueil',         'libelle': 'Trouver un réparateur', 'icone': '🔎'},
+        {'route': 'carte',           'libelle': 'Carte des ateliers',  'icone': '🗺️'},
+        {'route': 'profil',          'libelle': 'Mon profil',          'icone': '👤'},
+    ],
+    'reparateur': [
+        {'route': 'reparateurAccueil', 'libelle': 'Mes rendez-vous',  'icone': '📅'},
+        {'route': 'mesServices',       'libelle': 'Mes services',     'icone': '🛠️'},
+        {'route': 'ajouterService',    'libelle': 'Ajouter un service', 'icone': '➕'},
+        {'route': 'mesGains',          'libelle': 'Mes gains',         'icone': '💶'},
+        {'route': 'profil',            'libelle': 'Mon profil',        'icone': '👤'},
+    ],
+    'moderateur': [
+        {'route': 'moderateurAccueil', 'libelle': 'Tableau de bord',   'icone': '📊'},
+        {'route': 'signalements',      'libelle': 'Signalements',      'icone': '🚩'},
+        {'route': 'avisModeration',    'libelle': 'Avis à modérer',    'icone': '⭐'},
+        {'route': 'profil',            'libelle': 'Mon profil',        'icone': '👤'},
+    ],
+} %}
+{% set menu = menus.get(profilActif, menus['client']) %}
+{% set initiales = ((moi.prenom if moi else session_data.get('prenom', '?')) or '?')[0]|upper %}
+<div class="dashboard">
+
+    <aside class="sidebar sidebar-{{ profilActif or 'client' }}">
+        <div class="sidebar-carte-profil">
+            <span class="avatar">{{ initiales }}</span>
+            <div>
+                <strong>{{ (moi.prenom if moi else '') ~ ' ' ~ (moi.nom if moi else '') }}</strong>
+                <span class="badge badge-role">{{ libelleRole(profilActif or '') }}</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            {% for item in menu %}
+                <a href="{{ url(item.route) }}"
+                   class="{{ 'actif' if routeCourante == item.route else '' }}">
+                    <span class="sidebar-icone">{{ item.icone }}</span>
+                    <span>{{ item.libelle }}</span>
+                </a>
+            {% endfor %}
+        </nav>
+
+        {% if mesRoles|length > 1 %}
+            <div class="sidebar-switch">
+                <p class="sidebar-titre">Changer de profil</p>
+                {% for r in mesRoles %}
+                    {% if r == profilActif %}
+                        <span class="switcher-pill actif switch-{{ r }}">
+                            {{ libelleRoleCourt(r) }} ✔
+                        </span>
+                    {% else %}
+                        <a class="switcher-pill switch-{{ r }}"
+                           href="{{ basculerProfilUrl(r) }}">
+                            Passer en {{ libelleRoleCourt(r) }}
+                        </a>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <a href="{{ url('accueil') }}" class="sidebar-retour">← Retour au site public</a>
+    </aside>
+
+    <main class="dashboard-contenu">

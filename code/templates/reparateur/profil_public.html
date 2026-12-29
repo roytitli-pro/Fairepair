@@ -1,0 +1,56 @@
+<a href="{{ url('accueil') }}">&larr; Retour aux services</a>
+
+<div class="card">
+    <h1>{{ reparateur.nom_entreprise }}</h1>
+    <p class="muted">
+        Par {{ reparateur.prenom ~ ' ' ~ reparateur.nom }}
+        {% if reparateur.ville %}— {{ reparateur.ville }}{% endif %}
+    </p>
+    {% if reparateur.description_pro %}
+        <p>{{ reparateur.description_pro|nl2br }}</p>
+    {% endif %}
+    {% if reparateur.latitude is not none and reparateur.longitude is not none %}
+        <p class="muted">
+            📍 Position sur la carte :
+            {{ reparateur.latitude|string|replace('.', ',') }},
+            {{ reparateur.longitude|string|replace('.', ',') }}
+        </p>
+    {% endif %}
+</div>
+
+<h2>Ses services ({{ services|length }})</h2>
+{% if not services %}
+    <p class="muted">Ce réparateur n'a pas encore publié de service.</p>
+{% else %}
+    <div class="grid">
+        {% for s in services %}
+            <div class="card">
+                {% if s.image %}
+                    <img src="{{ s.image }}" alt="{{ s.titre }}" class="service-img">
+                {% endif %}
+                <h3>{{ s.titre }}</h3>
+                <p>{{ s.description }}</p>
+                <p><strong>{{ s.tarif|euros }} €</strong> — rayon d'action {{ s.rayon|int }} km</p>
+                <a href="{{ url('service', {'id': s.id}) }}" class="btn">Voir le service</a>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<h2>Avis clients ({{ avis|length }})</h2>
+{% if not avis %}
+    <p class="muted">Aucun avis validé pour l'instant.</p>
+{% else %}
+    {% for a in avis %}
+        <div class="card avis-item">
+            <p>
+                <strong>{{ a.note|etiles }}</strong>
+                <span class="muted">par {{ a.cli_prenom }} — {{ a.date_avis|date_fr_court }}</span>
+            </p>
+            {% if a.commentaire %}
+                <p>{{ a.commentaire|nl2br }}</p>
+            {% endif %}
+            <p class="muted">Intervention : {{ a.service_titre }}</p>
+        </div>
+    {% endfor %}
+{% endif %}

@@ -1,0 +1,99 @@
+<a href="{{ url('reparateurAccueil') }}">&larr; Retour à mon tableau de bord</a>
+
+<h1>Établir un devis</h1>
+
+<div class="card">
+    <h2>Intervention demandée</h2>
+    <p>
+        <strong>{{ reservation.service_titre }}</strong> —
+        {{ reservation.client_prenom ~ ' ' ~ reservation.client_nom }}
+        {% if reservation.client_tel %}
+            ({{ reservation.client_tel }})
+        {% endif %}
+    </p>
+    <p class="muted">
+        Adresse : {{ reservation.adresse_intervention }}<br>
+        Date souhaitée : {{ reservation.date_intervention|date_fr }}<br>
+        Tarif indicatif du service : <strong>{{ reservation.tarif|euros }} €</strong>
+    </p>
+</div>
+
+{% if errors %}
+    <div class="alert alert-error">
+        <ul>
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+<div class="notice">
+    💡 Le client devra <strong>accepter ce devis</strong> avant que l'intervention puisse être
+    confirmée. S'il le refuse, la réservation sera annulée automatiquement.
+</div>
+
+<div class="card">
+    <h2>Détail de l'intervention</h2>
+    <form method="post" class="form" id="form-devis">
+        <input type="hidden" name="reservation_id" value="{{ reservationId|int }}">
+
+        <label>Description de l'intervention
+            <textarea name="description_intervention" rows="4" required
+                      placeholder="Ex : remplacement de la chaîne, réglage des freins et des dérailleurs…">{{ form_data.get('description_intervention', '') }}</textarea>
+        </label>
+
+        <label>Main-d'œuvre (€)
+            <input type="text" name="main_oeuvre" inputmode="decimal"
+                   value="{{ form_data.get('main_oeuvre', '') }}" placeholder="45.00" required>
+        </label>
+
+        <label>Coût estimé des pièces (€)
+            <input type="text" name="cout_pieces" inputmode="decimal"
+                   value="{{ form_data.get('cout_pieces', '') }}" placeholder="0.00" required>
+        </label>
+
+        <label>Délai d'intervention (jours)
+            <input type="number" name="delai_jours" min="1" max="365"
+                   value="{{ form_data.get('delai_jours', '3') }}" required>
+        </label>
+
+        <label>Remarque (facultatif)
+            <textarea name="remarque" rows="2"
+                      placeholder="Ex : pièces disponibles en atelier, Brands à prévoir…">{{ form_data.get('remarque', '') }}</textarea>
+        </label>
+
+        <p class="total-devis">
+            Total estimé du devis : <strong id="total-devis">—</strong>
+        </p>
+
+        <button type="submit">Envoyer le devis au client</button>
+    </form>
+</div>
+
+<script>
+    // Petit calcul en direct du total (le serveur, lui, recalcule en SQL)
+    (function () {
+        const form = document.getElementById('form-devis');
+        const affichage = document.getElementById('total-devis');
+        if (!form || !affichage) {
+            return;
+        }
+        const mainOeuvre = form.querySelector('[name="main_oeuvre"]');
+        const coutPieces = form.querySelector('[name="cout_pieces"]');
+
+        function euros(valeur) {
+            const nombre = parseFloat(String(valeur).replace(',', '.'));
+            return isNaN(nombre) ? 0 : nombre;
+        }
+
+        function recalculer() {
+            const total = euros(mainOeuvre.value) + euros(coutPieces.value);
+            affichage.textContent = total.toFixed(2).replace('.', ',') + ' €';
+        }
+
+        mainOeuvre.addEventListener('input', recalculer);
+        coutPieces.addEventListener('input', recalculer);
+        recalculer();
+    })();
+</script>

@@ -1,0 +1,48 @@
+<h1>Paiement — {{ reservation.titre }}</h1>
+<p>Montant à régler : <strong>{{ reservation.tarif|euros }} €</strong></p>
+
+{% if errors %}
+    <div class="alert alert-error">
+        <ul>
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+{% if stripeDispo %}
+    <div class="card">
+        <h2>Paiement par carte bancaire</h2>
+        <p class="muted">
+            Vous allez être redirigé vers la page de paiement sécurisée
+            <strong>Stripe Checkout</strong>. Aucune donnée bancaire n'est
+            transmise ni stockée par Fair'repair.
+        </p>
+        <form method="post" class="form">
+            <input type="hidden" name="reservation_id" value="{{ reservationId|int }}">
+            <input type="hidden" name="stripe" value="1">
+            <button type="submit">💳 Payer {{ reservation.tarif|euros }} € par carte</button>
+        </form>
+        <p class="muted">Mode test : utilisez la carte fictive <code>4242 4242 4242 4242</code> (exp. une date future, CVC quelconque).</p>
+    </div>
+{% else %}
+    <div class="card">
+        <h2>Paiement</h2>
+        <p class="muted">
+            💡 Mode simulation (aucune clé Stripe configurée). Aucune donnée
+            de carte n'est collectée.
+        </p>
+        <form method="post" class="form">
+            <input type="hidden" name="reservation_id" value="{{ reservationId|int }}">
+            <label>Moyen de paiement
+                <select name="moyen_paiement" required>
+                    <option value="carte">Carte bancaire</option>
+                    <option value="especes">Espèces</option>
+                    <option value="virement">Virement</option>
+                </select>
+            </label>
+            <button type="submit">Payer</button>
+        </form>
+    </div>
+{% endif %}

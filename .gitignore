@@ -20,6 +20,8 @@ code/public/assets/uploads/*
 *.log
 *.tmp
 *.bak
+__pycache__/
+*.pyc
 
 # --- Base de données exportée (on versionne le script .sql, pas la dump) ---
 *.sql.gz

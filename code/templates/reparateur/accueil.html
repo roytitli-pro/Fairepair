@@ -1,0 +1,147 @@
+{% set classes = {'terminee': 'badge-terminee', 'annulee': 'badge-annulee', 'confirmee': 'badge-confirmee', 'en_attente': 'badge-pending'} %}
+{% set libelles = {'terminee': 'Terminée', 'annulee': 'Annulée', 'confirmee': 'Confirmée (passée)', 'en_attente': 'En attente'} %}
+<h1>Bonjour {{ session_data.get('prenom', '') }} 👋</h1>
+<p class="muted">Voici les demandes de dépannage arrivées sur vos services.</p>
+
+<div class="notice">
+    💡 Avant toute intervention, vous devez <strong>établir un devis</strong> : le client doit
+    l'accepter pour que vous puissiez confirmer le rendez-vous.
+</div>
+
+<h2>Demandes en attente {{ '(' ~ enAttente|length ~ ')' if enAttente|length > 0 else '' }}</h2>
+
+{% if not enAttente %}
+    <div class="notice">Aucune demande en attente pour le moment.</div>
+{% else %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Service</th>
+                <th>Client</th>
+                <th>Adresse</th>
+                <th>Date d'intervention</th>
+                <th>Tarif</th>
+                <th>Devis</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in enAttente %}
+                {% set devis = devisParReservation.get(r.id|int) %}
+                <tr>
+                    <td>{{ r.service_titre }}</td>
+                    <td>{{ r.client_prenom ~ ' ' ~ r.client_nom }}<br>
+                        <span class="muted">{{ r.client_tel }}</span></td>
+                    <td>{{ r.adresse_intervention }}</td>
+                    <td>{{ r.date_intervention|date_fr }}</td>
+                    <td><strong>{{ r.tarif|euros }} €</strong></td>
+                    <td>
+                        {% if devis is none %}
+                            <span class="muted">Pas encore de devis</span>
+                        {% else %}
+                            <strong>{{ devis.total|euros }} €</strong><br>
+                            <span class="muted">sous {{ devis.delai_jours|int }} jour(s)</span><br>
+                            {% if devis.statut == 'accepte' %}
+                                <span class="badge badge-confirmee">Accepté</span>
+                            {% elif devis.statut == 'refuse' %}
+                                <span class="badge badge-annulee">Refusé</span>
+                            {% else %}
+                                <span class="badge badge-pending">En attente du client</span>
+                            {% endif %}
+                        {% endif %}
+                    </td>
+                    <td class="actions">
+                        {% if devis is none %}
+                            <a class="btn btn-small"
+                               href="{{ url('devis', {'reservation_id': r.id}) }}">Établir le devis</a>
+                        {% elif devis.statut == 'en_attente' %}
+                            <span class="muted">En attente de la réponse du client…</span>
+                        {% endif %}
+
+                        <form method="post">
+                            <input type="hidden" name="reservation_id" value="{{ r.id|int }}">
+                            <button type="submit" name="action" value="confirmer" class="btn btn-small"
+                                    {{ 'disabled title="Le client doit d’abord accepter le devis"' if devis is none or devis.statut != 'accepte' else '' }}>
+                                Confirmer
+                            </button>
+                        </form>
+                        <form method="post" onsubmit="return confirm('Refuser cette demande ?');">
+                            <input type="hidden" name="reservation_id" value="{{ r.id|int }}">
+                            <button type="submit" name="action" value="refuser" class="btn btn-small btn-danger">Refuser</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+
+<h2>RDVs à venir {{ '(' ~ aVenir|length ~ ')' if aVenir|length > 0 else '' }}</h2>
+
+{% if not aVenir %}
+    <div class="notice">Aucun rendez-vous confirmé pour l'instant.</div>
+{% else %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Service</th>
+                <th>Client</th>
+                <th>Adresse</th>
+                <th>Date d'intervention</th>
+                <th>Tarif</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in aVenir %}
+                <tr>
+                    <td>{{ r.service_titre }}</td>
+                    <td>{{ r.client_prenom ~ ' ' ~ r.client_nom }}<br>
+                        <span class="muted">{{ r.client_tel }}</span></td>
+                    <td>{{ r.adresse_intervention }}</td>
+                    <td>{{ r.date_intervention|date_fr }}</td>
+                    <td><strong>{{ r.tarif|euros }} €</strong></td>
+                    <td class="actions">
+                        <form method="post">
+                            <input type="hidden" name="reservation_id" value="{{ r.id|int }}">
+                            <button type="submit" name="action" value="terminer" class="btn btn-small">Marquer terminée</button>
+                        </form>
+                        <form method="post">
+                            <input type="hidden" name="reservation_id" value="{{ r.id|int }}">
+                            <button type="submit" name="action" value="annuler" class="btn btn-small btn-danger">Annuler</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+
+<h2>Historique</h2>
+
+{% if not historique %}
+    <div class="notice">Pas encore d'historique.</div>
+{% else %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Service</th>
+                <th>Client</th>
+                <th>Intervention</th>
+                <th>Tarif</th>
+                <th>Statut</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in historique %}
+                <tr>
+                    <td>{{ r.service_titre }}</td>
+                    <td>{{ r.client_prenom ~ ' ' ~ r.client_nom }}</td>
+                    <td>{{ r.date_intervention|date_fr }}</td>
+                    <td>{{ r.tarif|euros }} €</td>
+                    <td><span class="badge {{ classes.get(r.statut, '') }}">{{ libelles.get(r.statut, r.statut) }}</span></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}

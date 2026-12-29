@@ -1,0 +1,27 @@
+<h1>Mes services</h1>
+<p><a href="{{ url('ajouterService') }}" class="btn">+ Ajouter un service</a></p>
+
+{% if not services %}
+    <div class="notice">Vous n'avez pas encore de service. <a href="{{ url('ajouterService') }}">Proposez votre premier service</a>.</div>
+{% else %}
+    <div class="grid">
+        {% for service in services %}
+            <div class="card">
+                {% if service.image %}
+                    <img src="{{ service.image }}" alt="{{ service.titre }}" class="service-img">
+                {% endif %}
+                <h2>{{ service.titre }}</h2>
+                <p>{{ service.description }}</p>
+                <p><strong>{{ service.tarif|euros }} €</strong> — rayon {{ service.rayon|int }} km</p>
+                <p class="muted">{{ service.nb_reservations|int }} réservation(s)</p>
+                <div class="actions">
+                    <a href="{{ url('editerService', {'id': service.id}) }}" class="btn btn-small">Modifier</a>
+                    <form method="post" onsubmit="return confirm('Supprimer ce service ? Les réservations liées seront aussi supprimées.');">
+                        <input type="hidden" name="service_id" value="{{ service.id|int }}">
+                        <button type="submit" name="action" value="supprimer" class="btn btn-small btn-danger">Supprimer</button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}

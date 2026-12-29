@@ -1,0 +1,58 @@
+<h1>Tableau de bord modérateur</h1>
+
+<div class="grid">
+    <div class="card">
+        <h2>👥 Utilisateurs</h2>
+        <p><strong>{{ nbUtilisateurs }}</strong> au total
+            ({{ nbClients }} client{{ 's' if nbClients > 1 else '' }},
+            {{ nbReparateurs }} réparateur{{ 's' if nbReparateurs > 1 else '' }})</p>
+    </div>
+    <div class="card">
+        <h2>🔧 Services</h2>
+        <p><strong>{{ nbServices }}</strong> publié{{ 's' if nbServices > 1 else '' }}</p>
+    </div>
+    <div class="card">
+        <h2>📅 Réservations</h2>
+        <p><strong>{{ nbReservations }}</strong> au total</p>
+    </div>
+    <div class="card">
+        <h2>🚩 Signalements ouverts</h2>
+        <p><strong>{{ nbSignalementsOuverts }}</strong> à traiter</p>
+        <a href="{{ url('signalements') }}" class="btn btn-small">Tout voir</a>
+    </div>
+    <div class="card">
+        <h2>⭐ Avis à modérer</h2>
+        <p><strong>{{ nbAvisAModerer }}</strong> en attente</p>
+        <a href="{{ url('avisModeration') }}" class="btn btn-small">Modérer</a>
+    </div>
+</div>
+
+{% if derniersSignalements %}
+    <h2>Derniers signalements</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Client</th>
+                <th>Service</th>
+                <th>Motif</th>
+                <th>Date</th>
+                <th>Statut</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for sg in derniersSignalements %}
+            <tr>
+                <td>{{ sg.cli_prenom ~ ' ' ~ sg.cli_nom }}</td>
+                <td>{{ sg.service_titre }}</td>
+                <td>{{ sg.motif }}</td>
+                <td>{{ sg.date_signalement|date_fr }}</td>
+                <td>{{ sg.statut|libelle_statut }}</td>
+                <td><a href="{{ url('signalementDetail', {'id': sg.id}) }}">Traiter</a></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p class="muted">Aucun signalement pour le moment.</p>
+{% endif %}

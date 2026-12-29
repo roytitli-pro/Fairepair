@@ -1,0 +1,49 @@
+<h1>Signalement #{{ signalement.id|int }}</h1>
+
+{% if errors %}
+    <div class="alert alert-error">
+        <ul>
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+<div class="card">
+    <h2>🚩 Motif : {{ signalement.motif }}</h2>
+    <p>{{ signalement.description|nl2br }}</p>
+    <p class="muted">
+        Signalé le {{ signalement.date_signalement|date_fr }}
+        — statut actuel : <strong>{{ signalement.statut|libelle_statut }}</strong>
+    </p>
+</div>
+
+<h2>Réservation concernée</h2>
+<table class="table">
+    <tbody>
+        <tr><th>Client</th><td>{{ signalement.cli_prenom ~ ' ' ~ signalement.cli_nom }} — {{ signalement.cli_email }}</td></tr>
+        <tr><th>Service</th><td>{{ signalement.service_titre }}</td></tr>
+        <tr><th>Réparateur</th><td>{{ signalement.rep_prenom ~ ' ' ~ signalement.rep_nom }}</td></tr>
+        <tr><th>Adresse d'intervention</th><td>{{ signalement.adresse_intervention }}</td></tr>
+        <tr><th>Date d'intervention</th><td>{{ signalement.date_intervention|date_fr }}</td></tr>
+        <tr><th>Statut de la réservation</th><td>{{ signalement.reservation_statut|libelle_statut }}</td></tr>
+    </tbody>
+</table>
+
+<h2>Prendre en charge</h2>
+<form method="post" class="form">
+    <input type="hidden" name="id" value="{{ signalement.id|int }}">
+    <label>Nouveau statut
+        <select name="statut" required>
+            {% for s in statutsValides %}
+                <option value="{{ s }}" {{ 'selected' if signalement.statut == s else '' }}>
+                    {{ s|libelle_statut }}
+                </option>
+            {% endfor %}
+        </select>
+    </label>
+    <button type="submit">Enregistrer</button>
+</form>
+
+<p><a href="{{ url('signalements') }}">&larr; Retour à la liste des signalements</a></p>

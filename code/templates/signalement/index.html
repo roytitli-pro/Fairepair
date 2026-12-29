@@ -1,0 +1,22 @@
+<h1>Signaler un problème — {{ reservation.titre }}</h1>
+
+{% if errors %}
+    <div class="alert alert-error">
+        <ul>
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+<form method="post" class="form">
+    <input type="hidden" name="reservation_id" value="{{ reservationId|int }}">
+    <label>Motif
+        <input type="text" name="motif" placeholder="Ex : arnaque, litige, service non rendu..." value="{{ form_data.get('motif', '') }}" required>
+    </label>
+    <label>Description détaillée
+        <textarea name="description" rows="5" required>{{ form_data.get('description', '') }}</textarea>
+    </label>
+    <button type="submit">Envoyer le signalement</button>
+</form>

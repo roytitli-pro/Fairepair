@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Fair'repair — la plateforme éco-responsable pour réparer son vélo près de chez soi. Réservation en ligne, réparation à domicile, paiement sécurisé.">
+    <title>Fair'repair{% if pageTitle %} - {{ pageTitle }}{% endif %}</title>
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-role="{{ profilActif or 'visiteur' }}">
+    <header class="navbar">
+        <a href="{{ url('accueil') }}" class="logo" aria-label="Fair'repair — accueil">
+            <svg class="logo-velo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="5.5" cy="17.5" r="3.5"/>
+                <circle cx="18.5" cy="17.5" r="3.5"/>
+                <circle cx="15" cy="5" r="1"/>
+                <path d="M12 17.5V14l-3-3 4-3 2 3h2"/>
+            </svg>
+            <span>Fair'repair</span>
+        </a>
+
+        {% if isLoggedIn() %}
+            <nav>
+                <a href="{{ url('accueil') }}">Services</a>
+                <a href="{{ url('carte') }}">Carte</a>
+
+                {% if mesRoles|length > 1 %}
+                    <span class="switcher" title="Changer de profil">
+                        <span class="switcher-libelle">Mon profil :</span>
+                        {% for r in mesRoles %}
+                            {% if r == profilActif %}
+                                <span class="switcher-pill actif switch-{{ r }}">
+                                    {{ libelleRoleCourt(r) }}
+                                </span>
+                            {% else %}
+                                <a class="switcher-pill switch-{{ r }}"
+                                   href="{{ basculerProfilUrl(r) }}">
+                                    {{ libelleRoleCourt(r) }}
+                                </a>
+                            {% endif %}
+                        {% endfor %}
+                    </span>
+                {% endif %}
+
+                <a href="{{ url('profil') }}">Mon profil</a>
+                <a href="{{ url('deconnexion') }}">Déconnexion</a>
+            </nav>
+        {% else %}
+            <nav>
+                <a href="{{ url('accueil') }}">Services</a>
+                <a href="{{ url('carte') }}">Carte</a>
+                <a href="{{ url('connexion') }}">Se connecter</a>
+                <a href="{{ url('inscription') }}">Créer un compte</a>
+            </nav>
+        {% endif %}
+    </header>
+
+    {% if flash %}
+        <div class="alert alert-{{ flash.type }} flash-global">{{ flash.message }}</div>
+    {% endif %}
+
+    {% if not layoutSidebar %}
+        <main class="container">
+    {% else %}
+        {% include 'layout/sidebar.html' %}
+    {% endif %}
+
+    {% include view_path %}
+
+    {% if not layoutSidebar %}
+        </main><!-- /.container -->
+    {% else %}
+        </main><!-- /.dashboard-contenu -->
+        </div><!-- /.dashboard -->
+    {% endif %}
+
+    {% include 'layout/footer.html' %}

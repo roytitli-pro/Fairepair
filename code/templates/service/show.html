@@ -1,0 +1,39 @@
+<a href="{{ url('accueil') }}">&larr; Retour aux services</a>
+
+<h1>{{ service.titre }}</h1>
+<p>{{ service.description|nl2br }}</p>
+<p><strong>{{ service.tarif|euros }} €</strong> — rayon d'action {{ service.rayon|int }} km</p>
+<p class="muted">
+    Proposé par
+    <a href="{{ url('reparateurProfil', {'id': service.reparateur_id}) }}">
+        {{ service.rep_prenom ~ ' ' ~ service.rep_nom }}
+    </a>
+    ({{ service.ville }})
+</p>
+
+{% if avisStats.total > 0 %}
+    <p>⭐ {{ avisStats.moyenne|euros(1) }} / 5 ({{ avisStats.total|int }} avis)</p>
+{% else %}
+    <p class="muted">Aucun avis pour l'instant</p>
+{% endif %}
+
+{% if isLoggedIn() %}
+    <a href="{{ url('reservationNouvelle', {'service_id': service.id}) }}" class="btn">Réserver ce service</a>
+{% else %}
+    <p><a href="{{ url('connexion') }}">Connectez-vous</a> pour réserver ce service.</p>
+{% endif %}
+
+{% if avis %}
+    <h2>Avis des clients</h2>
+    {% for a in avis %}
+        <div class="card avis-item">
+            <p>
+                <strong>{{ a.note|etiles }}</strong>
+                <span class="muted">par {{ a.cli_prenom }} — {{ a.date_avis|date_fr_court }}</span>
+            </p>
+            {% if a.commentaire %}
+                <p>{{ a.commentaire|nl2br }}</p>
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endif %}

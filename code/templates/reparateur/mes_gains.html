@@ -1,0 +1,59 @@
+<h1>Mes gains</h1>
+
+<div class="stats">
+    <div class="stat-card">
+        <div class="valeur">{{ statsTerminees.ca|euros }} €</div>
+        <div class="libelle">Chiffre d'affaires (interventions terminées)</div>
+    </div>
+    <div class="stat-card">
+        <div class="valeur">{{ statsPaiements.encaisse|euros }} €</div>
+        <div class="libelle">Encaissé (paiements validés)</div>
+    </div>
+    <div class="stat-card">
+        <div class="valeur">{{ statsTerminees.nb_terminees|int }}</div>
+        <div class="libelle">Interventions terminées</div>
+    </div>
+    <div class="stat-card">
+        <div class="valeur">{{ nbAttente }}</div>
+        <div class="libelle">Demandes en attente</div>
+    </div>
+</div>
+
+<h2>Détail des interventions</h2>
+
+{% if not lignes %}
+    <div class="notice">Aucune intervention pour le moment. Dès qu'une réservation est terminée, elle apparaît ici.</div>
+{% else %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Intervention</th>
+                <th>Client</th>
+                <th>Service</th>
+                <th>Montant</th>
+                <th>Paiement</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for l in lignes %}
+                <tr>
+                    <td>{{ l.date_intervention|date_fr }}</td>
+                    <td>{{ l.client_prenom ~ ' ' ~ l.client_nom }}</td>
+                    <td>{{ l.service_titre }}</td>
+                    <td><strong>{{ l.tarif|euros }} €</strong></td>
+                    <td>
+                        {% if l.paiement_statut == 'valide' %}
+                            <span class="badge badge-confirmee">Payé ({{ l.paiement_montant|euros }} €)</span>
+                        {% elif l.paiement_statut == 'en_attente' %}
+                            <span class="badge badge-pending">En attente</span>
+                        {% else %}
+                            <span class="muted">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+
+<p class="muted">💡 La plateforme traite les paiements par carte via <strong>Stripe</strong> (mode test) : aucune donnée bancaire n'est collectée ni stockée. Le chiffre d'affaires correspond aux interventions terminées.</p>

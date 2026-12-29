@@ -1,0 +1,23 @@
+<h1>Réserver : {{ service.titre }}</h1>
+<p><strong>{{ service.tarif|euros }} €</strong></p>
+
+{% if errors %}
+    <div class="alert alert-error">
+        <ul>
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+<form method="post" class="form">
+    <input type="hidden" name="service_id" value="{{ serviceId|int }}">
+    <label>Adresse d'intervention
+        <input type="text" name="adresse_intervention" value="{{ form_data.get('adresse_intervention', '') }}" required>
+    </label>
+    <label>Date et heure souhaitées
+        <input type="datetime-local" name="date_intervention" value="{{ form_data.get('date_intervention', '') }}" required>
+    </label>
+    <button type="submit">Confirmer la réservation</button>
+</form>

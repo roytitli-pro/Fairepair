@@ -1,0 +1,105 @@
+{% set devisParReservation = {} %}
+{% for d in devis %}
+    {% set _ = devisParReservation.update({(d.reservation_id|int): d}) %}
+{% endfor %}
+<h1>Mes réservations</h1>
+
+{% if not reservations %}
+    <p>Vous n'avez pas encore de réservation. <a href="{{ url('accueil') }}">Voir les services</a></p>
+{% else %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Service</th>
+                <th>Date</th>
+                <th>Statut</th>
+                <th>Devis</th>
+                <th>Paiement</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for r in reservations %}
+            {% set devis = devisParReservation.get(r.id|int) %}
+            <tr>
+                <td>{{ r.titre }}</td>
+                <td>{{ r.date_intervention|date_fr }}</td>
+                <td>{{ r.statut|libelle_statut }}</td>
+                <td>
+                    {% if devis is none %}
+                        <span class="muted">—</span>
+                    {% else %}
+                        <details>
+                            <summary>
+                                <strong>{{ devis.total|euros }} €</strong>
+                                — {{ devis.reparateur_prenom ~ ' ' ~ devis.reparateur_nom }}
+                                {% if devis.nom_entreprise %}
+                                    <span class="muted">({{ devis.nom_entreprise }})</span>
+                                {% endif %}
+                            </summary>
+                            <div class="detail-devis">
+                                <p>{{ devis.description_intervention|nl2br }}</p>
+                                <p class="muted">
+                                    Main-d'œuvre : {{ devis.main_oeuvre|euros }} € ·
+                                    Pièces : {{ devis.cout_pieces|euros }} € ·
+                                    Délai : {{ devis.delai_jours|int }} jour(s)
+                                </p>
+                                {% if devis.remarque %}
+                                    <p class="muted">Remarque : {{ devis.remarque|nl2br }}</p>
+                                {% endif %}
+
+                                {% if devis.statut == 'accepte' %}
+                                    <p><span class="badge badge-confirmee">✔ Devis accepté</span></p>
+                                {% elif devis.statut == 'refuse' %}
+                                    <p><span class="badge badge-annulee">✘ Devis refusé</span></p>
+                                {% else %}
+                                    <p><span class="badge badge-pending">En attente de votre réponse</span></p>
+                                    <div class="actions">
+                                        <form method="post" action="{{ url('devisRepondre') }}">
+                                            <input type="hidden" name="devis_id" value="{{ devis.id|int }}">
+                                            <input type="hidden" name="reservation_id" value="{{ r.id|int }}">
+                                            <button type="submit" name="decision" value="accepter" class="btn btn-small">
+                                                ✔ Accepter le devis
+                                            </button>
+                                        </form>
+                                        <form method="post" action="{{ url('devisRepondre') }}"
+                                              onsubmit="return confirm('Refuser ce devis ? La réservation sera annulée.');">
+                                            <input type="hidden" name="devis_id" value="{{ devis.id|int }}">
+                                            <input type="hidden" name="reservation_id" value="{{ r.id|int }}">
+                                            <button type="submit" name="decision" value="refuser" class="btn btn-small btn-danger">
+                                                ✘ Refuser
+                                            </button>
+                                        </form>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </details>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if r.paiement_id %}
+                        {{ r.paiement_statut|libelle_statut }}
+                    {% elif r.statut != 'annulee' %}
+                        <a href="{{ url('paiement', {'reservation_id': r.id}) }}">Payer</a>
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td class="actions">
+                    {% if r.statut == 'en_attente' %}
+                        <a href="{{ url('reservationAnnuler', {'id': r.id}) }}" onclick="return confirm('Annuler cette réservation ?');">Annuler</a>
+                    {% endif %}
+                    {% if r.statut == 'terminee' %}
+                        <a href="{{ url('signalement', {'reservation_id': r.id}) }}">Signaler</a>
+                        {% if not r.avis_id %}
+                            <a href="{{ url('avis', {'reservation_id': r.id}) }}">Laisser un avis</a>
+                        {% else %}
+                            <span class="muted">Avis déjà laissé</span>
+                        {% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endif %}

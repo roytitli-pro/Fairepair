@@ -5,14 +5,18 @@
 
 Fair'repair met en relation des **clients** qui veulent faire réparer leur vélo et des
 **réparateurs** de proximité qui proposent leurs services. Un **modérateur** veille à la
-qualité (avis clients, signalements). L'ensemble est développé en **POO + MVC**, **sans
-framework**, afin de maîtriser chaque couche.
+qualité (comptes, services, avis, signalements). L'application est développée en
+**Python 3 + Flask**, selon une architecture **MVC** sur la base **MySQL** d'origine,
+en conservant les URLs `index.php?route=…`, le CSS et les assets du projet initial.
 
-| PHP | Base de données | Front | Cartographie | Paiement |
+| Python | Base de données | Front | Cartographie | Paiement |
 |---|---|---|---|---|
-| 8.5 (POO, sans framework) | MariaDB 11 / MySQL 8 (PDO, requêtes préparées) | HTML5 & CSS3 (thème vert écolo) | Leaflet + OpenStreetMap | Stripe Checkout *(mode test)* |
+| 3.12 + Flask 3 (MVC, sans ORM) | MySQL / MariaDB (PyMySQL, requêtes paramétrées) | Jinja2 + HTML5 & CSS3 (thème vert écolo, 691 lignes) | Leaflet + OpenStreetMap | Stripe Checkout *(mode test)* ou simulation |
 
-**Volumétrie :** 57 fichiers PHP · 4 307 lignes de PHP · 656 lignes de CSS · 10 tables · 30 routes · 13 mesures de sécurité
+**Volumétrie :** 29 fichiers Python · 2 851 lignes de Python · 32 gabarits Jinja2 · 691 lignes de CSS · 11 tables · 37 routes · 12 mesures de sécurité
+
+> L'ancienne version PHP est conservée comme copie de sécurité dans `Fair'repair-rendu\code`
+> (hors du dépôt Git actif). Ce dépôt contient **uniquement** la version Python/Flask dans `code/`.
 
 ---
 
@@ -26,49 +30,60 @@ framework**, afin de maîtriser chaque couche.
 6. [Comptes de démonstration](#-comptes-de-démonstration)
 7. [Sécurité](#-sécurité)
 8. [Structure du projet](#-structure-du-projet)
-9. [Versionnement (Git)](#-versionnement-git)
-10. [Pistes d'évolution](#-pistes-dévolution)
-11. [Crédits](#-crédits)
+9. [Vérification](#-vérification)
+10. [Versionnement (Git)](#-versionnement-git)
+11. [Pistes d'évolution](#-pistes-dévolution)
+12. [Crédits](#-crédits)
 
 ---
 
 ## ✨ Fonctionnalités
 
 ### Visiteur (sans compte)
-- Page d'accueil presenting les services, avec une identité visuelle « éco-responsable ».
+- Page d'accueil présentant les services, avec une identité visuelle « éco-responsable ».
 - **Carte des réparateurs** (Leaflet / OpenStreetMap) : un marqueur par atelier géolocalisé et
   **un cercle par service** représentant son rayon d'action.
 - **Fiche publique d'un service** : description, tarif, rayon, note moyenne et **avis validés**.
 - **Profil public d'un réparateur** : entreprise, description, position, services et avis.
+- **CGU / RGPD** consultables librement.
 
 ### Client
 - Inscription avec **acceptation des CGU tracée en base** (date + version).
-- **Mot secret obligatoire** : il permet de récupérer son mot de passe (page de profil).
-- Réservation d'un service (adresse + date), annulation tant qu'elle est en attente.
+- **Mot secret obligatoire** dès l'inscription, utilisé pour récupérer son mot de passe.
+- Réservation d'un service (adresse + date), **modification ou annulation d'une demande en cours**
+  (`en_attente` uniquement, et uniquement par son auteur).
+- **Devis** envoyé par le réparateur : consultation, **acceptation ou refus**.
 - **Paiement** : Stripe Checkout (mode test) si une clé API est fournie, sinon **simulation**
   (carte / espèces / virement). **Aucune donnée bancaire n'est stockée.**
-- **Avis** (note 1-5 + commentaire) sur une réservation terminée — soumis à modération.
-- **Signalement** d'un problème sur une intervention.
+- **Avis** (note 1–5 + commentaire) sur une réservation terminée — soumis à modération.
+- **Signalement** d'un problème sur une intervention (visible par son auteur et la modération).
 - Tableau de bord personnel (menu latéral, thème bleu).
 
 ### Réparateur
 - **Devenir réparateur** depuis le profil (entreprise, SIRET, latitude/longitude).
 - Publication / modification / suppression de services, avec **upload de photo sécurisé**.
-- Tableau de bord : demandes en attente, rendez-vous à venir, historique.
+- Tableau de bord : demandes en attente, rendez-vous à venir, historique ; **devis obligatoire**
+  avant confirmation d'une demande.
 - Changement du statut d'une réservation : **confirmer / annuler / terminer**.
 - **Gains** : chiffre d'affaires, encaissé, nombre d'interventions, détail.
+- **Mes avis** : avis reçus avec leur statut de modération (en attente / publié / masqué).
 - Tableau de bord dédié (menu latéral, thème vert) — un compte peut être **client + réparateur**.
 
 ### Modérateur
-- Tableau de bord : compteurs (utilisateurs, services, réservations, signalements, avis).
-- **Signalements** : consultation détaillée et suivi du statut
-  (`ouvert` → `en_cours` → `resolu` / `rejete`).
-- **Modération des avis** : validation (l'avis devient public) ou suppression.
+- Tableau de bord : compteurs (utilisateurs, suspendus, services, réservations, signalements, avis).
+- **Gestion des comptes** : consultation, recherche, filtre par rôle, **suspension, réactivation,
+  suppression** d'un compte client ou réparateur. Un compte suspendu est immédiatement déconnecté
+  et ne peut plus se connecter, réinitialiser son mot de passe ni utiliser son cookie mémorisé.
+- **Supervision des services** : liste de tous les services publiés et retrait d'un service abusif.
+- **Signalements** : consultation détaillée, suivi du statut
+  (`ouvert` → `en_cours` → `resolu` / `rejete`) et **réponse écrite au client**.
+- **Modération des avis** : **valider**, **masquer** (avis abusif retiré du public sans suppression),
+  **réhabiliter** ou **supprimer**.
 - Tableau de bord dédié (menu latéral, thème violet).
 
 ### Transverse
 - **3 profils d'interface** avec un **bouton de changement de profil** (client ↔ réparateur).
-- **« Se souvenir de moi »** : reconnexion automatique pendant 30 jours.
+- **« Se souvenir de moi »** : reconnexion automatique pendant 30 jours (jeton rotatif, empreinte SHA-256).
 - Protection anti force brute, politique de mot de passe CNIL/RGPD, thème responsive (mobile).
 
 ---
@@ -76,7 +91,7 @@ framework**, afin de maîtriser chaque couche.
 ## 📸 Captures d'écran
 
 > *Section à compléter.* Pour ajouter des images :
-> 1. lance le site (`php -S 127.0.0.1:8000 -t public` puis `http://127.0.0.1:8000/index.php?route=accueil`) ;
+> 1. lance le site (`cd code` puis `python app.py`, puis `http://127.0.0.1:5000/index.php?route=accueil`) ;
 > 2. prends des captures d'écran et place-les dans `docs/captures/` ;
 > 3. insère-les ici, par exemple :
 >
@@ -87,57 +102,67 @@ framework**, afin de maîtriser chaque couche.
 > ```
 >
 > Écrans utiles : accueil (hero + photos), fiche service avec avis, carte Leaflet,
-> tableau de bord du réparateur, tableau de bord du modérateur, formulaire de connexion
-> (case « se souvenir de moi »).
+> tableau de bord du réparateur, tableau de bord du modérateur (comptes / services / signalements),
+> formulaire de connexion (case « se souvenir de moi »).
 
 ---
 
 ## 🏗 Architecture
 
-Le projet suit le patron **MVC** avec un **front controller** unique : toutes les URLs
-passent par `index.php?route=…`.
+Le projet suit le patron **MVC** avec un **dispatcher unique Flask** : toutes les URLs
+passent par `/` ou `/index.php` avec `?route=…`, exactement comme l'application PHP d'origine.
 
 ```
 Navigateur : index.php?route=carte
         │
         ▼
-public/index.php            ← FRONT CONTROLLER : table des routes (30 routes)
-        │  « carte » → HomeController::carte()
+code/app.py                 ← DISPATCHER UNIQUE : table ROUTES (37 routes)
+        │  « carte » → controllers.home.index / carte()
         ▼
-app/Controllers/            ← CONTRÔLEUR : vérifie, décide, appelle le modèle
+code/controllers/           ← CONTRÔLEUR : vérifie, décide, appelle le modèle, rend la vue
         │
         ▼
-app/Models/                 ← MODÈLE : SQL (requêtes préparées) — aucun HTML
+code/models/                ← MODÈLE : tout le SQL (PyMySQL, requêtes paramétrées), aucun HTML
         │
         ▼
-app/Views/                  ← VUE : HTML échappé (e()) — aucun SQL
+code/templates/             ← VUE : gabarits Jinja2 (échappement auto), aucun SQL
         │
         ▼
 HTML → navigateur
 ```
 
-**Les 3 rôles du front controller :** charger le noyau, associer chaque URL à une action,
-lancer le contrôleur.
+**Les 3 rôles du dispatcher (`app.py`) :** restaurer la session/cookie et vérifier la suspension
+(`before_request`), associer chaque `?route=` à un couple `(module, fonction)`, appeler le
+contrôleur ; les inconnues renvoient un `404` sans lever d'erreur 405.
 
 ### Deux types de mise en page
 
 | Layout | Utilisé pour | Rendu |
 |---|---|---|
-| `header` | pages publiques | barre de navigation en haut + contenu centré |
+| `header` (défaut) | pages publiques | barre de navigation en haut + `<main class="container">` |
 | `sidebar` | tous les tableaux de bord | **menu latéral gauche** + contenu, coloré selon le profil |
 
-Le choix se fait via le 4ᵉ paramètre de `Controller::render()` :
+Le choix se fait via le 4ᵉ paramètre de `controllers.base.render()` :
 
-```php
-$this->render('profil/index', $donnees, 'Mon profil', 'sidebar');
+```python
+return c.render("profil/index", {...}, "Mon profil", "sidebar")
 ```
+
+`templates/layout/base.html` ouvre la page, affiche le flash unique, inclut `layout/sidebar.html`
+si `layoutSidebar`, puis inclut le gabarit demandé (`view_path`) et `layout/footer.html`.
 
 ### Points techniques notables
 
-- **Autoloader** : `spl_autoload_register()` — `App\Models\Service` charge `app/Models/Service.php`.
-- **Singleton PDO** : une seule connexion (`Database::get()`), `ERRMODE_EXCEPTION`, `FETCH_ASSOC`.
-- **Profil actif** : `Auth::roleActif()` / `setRoleActif()` — un compte à plusieurs rôles
-  change de vue d'un clic, mémorisé en session.
+- **Flask sans Blueprint** : `app.add_url_rule("/", ...)` et `("/index.php", ...)` en `GET`/`POST`
+  délèguent à `dispatch()` ; `static_url_path="/assets"` sert `static/{css,img,uploads}`.
+- **Connexion MySQL unique** : `core/db.py:get()` (PyMySQL `DictCursor`, `utf8mb4`, `autocommit`),
+  helpers `query()` / `one()` / `scalar()` / `execute()` / `transaction()`.
+- **Garde du mot secret centralisée** dans `controllers/base.py:render()` (sauf `creerMotSecret`
+  et `deconnexion`) : impossible d'ouvrir une autre page avant de l'avoir défini.
+- **Profil actif** : `core/auth.py:role_actif()` / `set_role_actif()` ; un compte multi-rôles
+  change de vue d'un clic, mémorisé en session Flask.
+- **Filtres Jinja2** (`date_fr`, `date_fr_court`, `euros`, `etiles`, `libelle_statut`, `nl2br`,
+  `tronquer`) et helpers de gabarit reproduisant les fonctions PHP d'origine.
 - **Thème par profil** : variables CSS pilotées par `body[data-role]`
   (client = bleu, réparateur = vert, modérateur = violet) ; le site public reste vert.
 
@@ -145,88 +170,100 @@ $this->render('profil/index', $donnees, 'Mon profil', 'sidebar');
 
 ## 🗄 Base de données
 
-10 tables InnoDB, modèle **à spécialisation** (supertype + tables de rôles).
+11 tables InnoDB, modèle **à spécialisation** (supertype + tables de rôles).
 
 ```
-utilisateur (identité, mot de passe hashé, mot secret, compteurs de blocage, trace CGU)
+utilisateur (identité, mdp/mot secret hashés, blocages, trace CGU, statut_compte)
    ├── client      ──┐  rôles (id_utilisateur = PK/FK, ON DELETE CASCADE)
    ├── reparateur  ──┤  + entreprise, SIRET, latitude / longitude
    └── moderateur  ──┘
 service (reparateur_id) ──► reservation (client_id, service_id)
-                                  ├── paiement     (reservation_id UNIQUE → 1 paiement max)
-                                  ├── avis         (UNIQUE + CHECK note 1-5, moderateur_id NULL = à modérer)
-                                  └── signalement  (statut ouvert / en_cours / resolu / rejete)
+                                   ├── devis        (description_intervention, main_oeuvre,
+                                   │                 cout_pieces, delai_jours, remarque, statut)
+                                   ├── paiement     (reservation_id UNIQUE → 1 paiement max)
+                                   ├── avis         (UNIQUE + CHECK note 1-5, statut en_attente/valide/masque)
+                                   └── signalement  (statut ouvert/en_cours/resolu/rejete,
+                                                     reponse, date_reponse)
 
 auth_remember (« se souvenir de moi » : user_id, token_hash, expires_at)
 ```
 
-Contraintes notables : `ENUM` pour les statuts, `UNIQUE` sur `email` et sur
-`reservation_id` (paiement / avis), `CHECK (note BETWEEN 1 AND 5)`, `DECIMAL(6,2)` pour
-les montants, `DECIMAL(10,7)` pour latitude/longitude, `ON DELETE CASCADE` sur toutes les clés
-étrangères.
+Contraintes notables : `ENUM` pour les statuts, `UNIQUE` sur `email` et sur `reservation_id`
+(paiement / avis), `CHECK (note BETWEEN 1 AND 5)`, `DECIMAL(6,2)` pour les montants,
+`DECIMAL(10,7)` pour latitude/longitude, `ON DELETE CASCADE` sur toutes les clés étrangères.
 
-Script complet : [`base-de-donnees/fairepair_bdd.sql`](base-de-donnees/fairepair_bdd.sql)
-(**schéma seul — il ne contient aucune donnée**, les comptes se créent via l'application).
+- Installation neuve : [`base-de-donnees/fairepair_bdd.sql`](base-de-donnees/fairepair_bdd.sql)
+  (**schéma seul — aucune donnée**, doublon `signalement` corrigé).
+- Base déjà existante : exécuter une fois
+  [`base-de-donnees/migration_python.sql`](base-de-donnees/migration_python.sql)
+  (`statut_compte`, `signalement.reponse`/`date_reponse`, `avis.statut`).
+- Nettoyage avant soutenance : `base-de-donnees/nettoyage_soutenance.sql`.
 
 ---
 
 ## 🛠 Installation
 
 ### Prérequis
-- **PHP ≥ 8.0** (testé sur PHP 8.5) — extension `pdo_mysql` (+ `curl` pour Stripe)
-- **MariaDB ≥ 10.x** ou MySQL ≥ 8
+- **Python ≥ 3.10** (testé sur 3.12)
+- **MySQL ≥ 8 / MariaDB ≥ 10** (XAMPP ou service système, sur `127.0.0.1:3306`)
 - Un navigateur moderne
 
-### 1. Créer la base de données
+### 1. Installer les dépendances Python
 
-```bash
+```powershell
+pip install -r requirements.txt
+```
+
+Dépendances : `Flask`, `PyMySQL`, `bcrypt`, `Pillow`.
+
+### 2. Créer ou migrer la base de données
+
+```powershell
+# Installation neuve (schéma seul)
 mysql -u root -p < base-de-donnees/fairepair_bdd.sql
+# ou, sur une base déjà peuplée par l'ancienne version :
+mysql -u monuser -pmonmotdepasse fairepair < base-de-donnees/migration_python.sql
 ```
 
-### 2. Configurer l'application
+### 3. Configurer l'application
 
-Édite `code/config/config.php` :
+Édite `code/config.py` (seul fichier de configuration) :
 
-```php
-return [
-    'host'   => '127.0.0.1',   // TCP : fonctionne avec XAMPP et MariaDB système
-    'dbname' => 'fairepair',
-    'user'   => 'ton_utilisateur_mysql',
-    'pass'   => 'ton_mot_de_passe',
-    'stripe' => [
-        'secret_key' => '',    // clé sk_test_… = vrai Checkout ; vide = paiement simulé
-    ],
-];
+```python
+DB_HOST = "127.0.0.1"
+DB_PORT = 3306
+DB_NAME = "fairepair"
+DB_USER = "monuser"
+DB_PASS = "monmotdepasse"
+STRIPE_SECRET_KEY = ""     # « sk_test_… » = vrai Checkout ; vide = paiement simulé
+CGU_VERSION = "1.0"
 ```
 
-> ⚠️ **Ne commitez jamais une clé Stripe réelle** dans Git : laissez `''`.
+> ⚠️ **Ne commitez jamais une clé Stripe réelle** dans Git : laissez `STRIPE_SECRET_KEY = ""`.
 
-### 3. Lancer le site
+### 4. Lancer le site
 
-```bash
+```powershell
 cd code
-php -S 127.0.0.1:8000 -t public
+python app.py
 ```
 
-Puis ouvre <http://127.0.0.1:8000/index.php?route=accueil>
+Puis ouvre <http://127.0.0.1:5000/index.php?route=accueil> (ou `http://127.0.0.1:5000/`).
 
-### 4. Créer un premier compte
+> Sur Windows avec XAMPP, si MySQL n'est pas démarré :
+> `C:\xampp\mysql\bin\mysqld.exe --defaults-file=C:\xampp\mysql\bin\my.ini`.
 
-1. **« Créer un compte »** → accepter les CGU (obligatoire) → un **mot secret** t'est demandé.
-2. **Mon profil → Devenir réparateur** → renseigne entreprise, SIRET, latitude / longitude.
+### 5. Créer un premier compte
 
-### Option Apache / XAMPP
-
-Le dossier `code/public/` est le **DocumentRoot** recommandé. Si le DocumentRoot doit pointer
-sur `code/`, un *shim* (`code/index.php`) renvoie automatiquement vers le front controller, et
-le lien symbolique `code/assets` maintient les CSS/images accessibles.
+1. **« Créer un compte »** → accepter les CGU (obligatoire) → définir un **mot secret** (obligatoire).
+2. **Mon profil → Devenir réparateur** → renseigner entreprise, SIRET, latitude / longitude.
 
 ---
 
 ## 🧪 Comptes de démonstration
 
-Le script SQL ne contient **aucune donnée** (les comptes ont été créés via le formulaire
-d'inscription, pour respecter la maquette et la trace de consentement). Voici les comptes utilisés pour les essais :
+Le script SQL ne contient **aucune donnée** (les comptes se créent via l'application, pour
+respecter la maquette et la trace de consentement). Voici les comptes utilisés lors des essais :
 
 | Rôle | Email | Mot de passe | Mot secret |
 |---|---|---|---|
@@ -236,7 +273,8 @@ d'inscription, pour respecter la maquette et la trace de consentement). Voici le
 | Modérateur (Laura) | `moderateur@test.fr` | `Moderateur123!` | `aura2026` |
 
 > `reparateur@test.fr` possède les rôles **client + réparateur** : c'est le compte à utiliser
-> pour démontrer le **bouton de changement de profil**.
+> pour démontrer le **bouton de changement de profil**. Pour attribuer le rôle modérateur à un
+> compte de test : `INSERT INTO moderateur (id_utilisateur) VALUES (…);`.
 
 ---
 
@@ -244,14 +282,15 @@ d'inscription, pour respecter la maquette et la trace de consentement). Voici le
 
 | Risque | Mesure mise en place |
 |---|---|
-| Injection SQL | **requêtes préparées** partout (`prepare` + `?`) |
-| XSS | fonction `e()` sur **toutes** les données affichées |
-| Mots de passe | `password_hash()` / `password_verify()` (bcrypt) — jamais en clair |
+| Injection SQL | **requêtes paramétrées** partout (`%s` + tuple de paramètres PyMySQL) |
+| XSS | **échappement automatique Jinja2** + filtre `nl2br` sécurisé (`markupsafe.escape`) |
+| Mots de passe / mot secret | **bcrypt** (`core/helpers.py`) — compatible `$2y$` PHP / `$2b$` Python, jamais en clair |
 | Force brute (connexion) | 5 échecs → **blocage 15 min** (`tentatives_connexion`, `blocage_jusqua`) |
 | Force brute (mot secret) | **3 échecs** → blocage 15 min (changement **et** récupération) |
 | Énumération de comptes | message d'erreur identique (« Email ou mot secret incorrect ») |
-| Fichiers piégés | `gererUpload()` : extension + type MIME + `getimagesize()` + 2 Mo + nom regénéré |
-| Contrôle d'accès | gardes `requireLogin/Reparateur/Moderateur` **+** propriétaire vérifié dans le SQL |
+| Fichiers piégés | `gerer_upload()` : extension + type MIME + en-tête réel vérifié par **Pillow** + 2 Mo + nom regénéré |
+| Contrôle d'accès | gardes `require_login` / `require_reparateur` / `require_moderateur` **+** propriétaire vérifié dans le SQL |
+| Compte suspendu | déconnexion immédiate en `before_request`, refus login / reset / cookie mémorisé |
 | Vol de cookie | cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` en HTTPS) |
 | Reconnexion automatique | seul le **SHA-256** du jeton est stocké, **rotation** à chaque usage |
 | Données bancaires | jamais stockées : la carte est saisie sur la page hébergée par Stripe, ou le paiement est simulé |
@@ -264,56 +303,68 @@ d'inscription, pour respecter la maquette et la trace de consentement). Voici le
 ```
 Fair'repair/
 ├── base-de-donnees/
-│   ├── fairepair_bdd.sql        ← schéma complet (10 tables)
+│   ├── fairepair_bdd.sql        ← schéma complet (11 tables, sans données)
+│   ├── migration_python.sql     ← ALTER pour une base existante
 │   └── nettoyage_soutenance.sql ← supprime les comptes de démonstration
 ├── code/
-│   ├── index.php                ← shim de compatibilité Apache
-│   ├── config/config.php        ← configuration (base + Stripe)
-│   ├── app/
-│   │   ├── bootstrap.php        ← session, autoloader, helpers, restore()
-│   │   ├── Core/                ← Database, Router, Controller, Auth, helpers, StripeGateway
-│   │   ├── Models/              ← Utilisateur, Service, Reservation, Paiement, Avis,
-│   │   │                          Signalement, Reparateur, AuthRemember
-│   │   ├── Controllers/         ← 11 contrôleurs (Auth, Home, Page, Profil, Service,
-│   │   │                          Reservation, Paiement, Avis, Signalement, Reparateur,
-│   │   │                          Moderateur)
-│   │   └── Views/               ← gabarits HTML (layout/, home/, auth/, service/…)
-│   ├── public/                  ← DocumentRoot
-│   │   ├── index.php            ← ★ front controller (table des routes)
-│   │   └── assets/              ← css/style.css, img/, uploads/
-│   └── _backup_procedural/      ← version procédurale d'origine (archivée)
+│   ├── app.py                   ← ★ dispatcher Flask (37 routes, / et /index.php)
+│   ├── config.py                ← MySQL, Stripe, CGU, cookie (SEUL fichier de config)
+│   ├── core/                    ← db.py, auth.py, helpers.py, stripe_gateway.py
+│   ├── controllers/             ← 13 contrôleurs (base, auth, home, page, profil, service,
+│   │                              reservation, devis, paiement, avis, signalement,
+│   │                              reparateur, moderateur)
+│   ├── models/                  ← 10 modèles : tout le SQL paramétré
+│   ├── templates/               ← 32 gabarits Jinja2 (layout/, home/, auth/, …)
+│   └── static/                  ← servi sur /assets : css/style.css, img/, uploads/
+├── tests/
+│   └── verifier.py              ← 137 contrôles bout en bout sur MySQL réel
 ├── docs/                        ← cahier des charges, diagrammes
-├── CONTEXTE-PROJET.md           ← journal de bord du projet
-└── GUIDE-CODE.md                ← explication détaillée de tout le code
+├── README.md                    ← présentation du projet (cette page)
+├── README-PYTHON.md             ← démarrage rapide de la version Python
+├── GUIDE-CODE.md                ← explication détaillée du code Python, fichier par fichier
+├── CONTEXTE-PROJET.md           ← contexte / état d'avancement / consignes
+└── requirements.txt             ← Flask, PyMySQL, bcrypt, Pillow
 ```
+
+---
+
+## ✅ Vérification
+
+```powershell
+python tests/verifier.py
+```
+
+Le script compile les 32 gabarits, vérifie les 37 routes et exécute **137 contrôles bout en bout
+sur la base MySQL réelle** (tous les parcours client / réparateur / modérateur, dont suspension
+de compte, modification de réservation, réponse aux signalements, masquage d'avis, supervision
+des services). Les comptes `*@test.fr` sont nettoyés au démarrage et à la fin.
 
 ---
 
 ## 🔀 Versionnement (Git)
 
-- Branche : `main` · commits explicites (`feat:`, `fix:`, `docs:`, `refactor:`)
-- `.gitignore` : fichiers système, **photos envoyées par les réparateurs**, logs.
+- Dépôt : `https://github.com/roytitli-pro/Fairepair` · branche `main`.
+- Le remote `origin` est configuré en SSH (`git@github.com:roytitli-pro/Fairepair.git`) ;
+  si la clé SSH n'est pas reconnue sur une machine, pousser en HTTPS :
+  `git push https://github.com/roytitli-pro/Fairepair.git main`.
+- Commits explicites (`feat:`, `fix:`, `docs:`, `refactor:`) ; `.gitignore` exclut fichiers
+  système, `__pycache__`, photos envoyées (`code/static/uploads/`) et logs.
 
-Rituel de travail :
-
-```bash
-git add -A
-git commit -m "feat : ma nouvelle fonctionnalité"
-git push
-```
-
-> En cas d'erreur : `git log --oneline` puis `git checkout <commit> -- <fichier>` pour récupérer un fichier.
+> ⚠️ Ajouter les fichiers **explicitement** (`git add -- <chemins>`) pour éviter de committer
+> des documents de travail non liés. En cas d'erreur : `git log --oneline` puis
+> `git checkout <commit> -- <fichier>`.
 
 ---
 
 ## 🚀 Pistes d'évolution
 
 - Envoi d'un e-mail avec un lien de réinitialisation (le flux « mot secret » le remplace aujourd'hui).
-- Pagination et tri des avis / signalements.
+- Pagination et tri des avis / signalements / comptes.
 - Géocodage automatique à partir de l'adresse du réparateur.
-- Tests unitaires sur `validerMotDePasse()`, `AuthRemember` et les méthodes de validation.
+- Tests unitaires complémentaires sur la politique de mot de passe et les gardes d'accès.
 - Export PDF de la facture / du devis.
 - Notifications (e-mail / SMS) lors du passage au statut « confirmée ».
+- Hébergement de la version Python (**à définir**) et support de présentation / soutenance.
 
 ---
 
@@ -333,4 +384,4 @@ git push
 ## 📄 Licence
 
 Projet scolaire — **aucune licence publique** (aucun fichier `LICENSE`).
-Code écrit de zéro, sans framework externe, dans le cadre d'une évaluation BTS SIO SLAM.
+Code écrit de zéro, sans ORM, dans le cadre d'une évaluation BTS SIO SLAM.

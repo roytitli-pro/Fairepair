@@ -5,8 +5,9 @@ portée du PHP vers **Python 3 + Flask** en conservant la base **MySQL** existan
 `index.php?route=…`, les 691 lignes de CSS et les assets d'origine.
 
 > L'ancienne version PHP est conservée intacte dans `Fair'repair-rendu\code`.
-> Les documents historiques `README.md`, `GUIDE-CODE.md` et `CONTEXTE-PROJET.md` décrivent
-> la version PHP ; cette page fait foi pour la version Python.
+> Toute la documentation (`README.md`, `README-PYTHON.md`, `GUIDE-CODE.md`,
+> `CONTEXTE-PROJET.md`) décrit désormais la version Python/Flask ; cette page est le
+> démarrage rapide du portage.
 
 ## Démarrage
 
@@ -37,7 +38,7 @@ code/
 ├── app.py                  # dispatch des 37 routes sur / et /index.php
 ├── config.py               # MySQL, Stripe, CGU, cookie « se souvenir de moi »
 ├── core/                   # db.py (PyMySQL), auth.py, helpers.py, stripe_gateway.py
-├── controllers/            # 12 contrôleurs (base, auth, home, page, service, profil,
+├── controllers/            # 13 contrôleurs (base, auth, home, page, service, profil,
 │                           #   reservation, devis, paiement, avis, signalement,
 │                           #   reparateur, moderateur)
 ├── models/                 # 10 modèles : tout le SQL est paramétré ici

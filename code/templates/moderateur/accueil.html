@@ -5,11 +5,14 @@
         <h2>👥 Utilisateurs</h2>
         <p><strong>{{ nbUtilisateurs }}</strong> au total
             ({{ nbClients }} client{{ 's' if nbClients > 1 else '' }},
-            {{ nbReparateurs }} réparateur{{ 's' if nbReparateurs > 1 else '' }})</p>
+            {{ nbReparateurs }} réparateur{{ 's' if nbReparateurs > 1 else '' }},
+            {{ nbSuspendus }} suspendu{{ 's' if nbSuspendus > 1 else '' }})</p>
+        <a href="{{ url('moderateurUtilisateurs') }}" class="btn btn-small">Gérer les comptes</a>
     </div>
     <div class="card">
         <h2>🔧 Services</h2>
         <p><strong>{{ nbServices }}</strong> publié{{ 's' if nbServices > 1 else '' }}</p>
+        <a href="{{ url('moderateurServices') }}" class="btn btn-small">Superviser</a>
     </div>
     <div class="card">
         <h2>📅 Réservations</h2>

@@ -15,6 +15,7 @@ def creer(reservation_id, client_id, motif, description):
 def tous_avec_infos():
     return db.query(
         f"""SELECT sg.id, sg.motif, sg.description, sg.statut, sg.date_signalement,
+                   sg.reponse, sg.date_reponse,
                    u.prenom AS cli_prenom, u.nom AS cli_nom, u.email AS cli_email,
                    s.titre AS service_titre,
                    ur.prenom AS rep_prenom, ur.nom AS rep_nom
@@ -60,8 +61,19 @@ def trouver_detail(signalement_id):
     )
 
 
-def changer_statut(signalement_id, statut, moderateur_id):
-    db.execute(
-        "UPDATE signalement SET statut = %s, moderateur_id = %s WHERE id = %s",
-        (statut, moderateur_id, signalement_id),
-    )
+def changer_statut(signalement_id, statut, moderateur_id, reponse=None):
+    """Change le statut et enregistre la réponse du modérateur si fournie."""
+    reponse = (reponse or "").strip()
+    if reponse:
+        db.execute(
+            """UPDATE signalement
+               SET statut = %s, moderateur_id = %s,
+                   reponse = %s, date_reponse = NOW()
+               WHERE id = %s""",
+            (statut, moderateur_id, reponse, signalement_id),
+        )
+    else:
+        db.execute(
+            "UPDATE signalement SET statut = %s, moderateur_id = %s WHERE id = %s",
+            (statut, moderateur_id, signalement_id),
+        )

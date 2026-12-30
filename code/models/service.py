@@ -44,7 +44,7 @@ def stats_avis(service_id):
         """SELECT AVG(a.note) AS moyenne, COUNT(a.id) AS total
            FROM avis a
            INNER JOIN reservation r ON r.id = a.reservation_id
-           WHERE r.service_id = %s""",
+           WHERE r.service_id = %s AND a.statut = 'valide'""",
         (service_id,),
     )
 
@@ -93,3 +93,25 @@ def mes_services(reparateur_id):
            ORDER BY s.date_creation DESC""",
         (reparateur_id,),
     )
+
+
+def tous_pour_moderation():
+    """Supervision des services publiés (cahier des charges 2.3)."""
+    return db.query(
+        """SELECT s.id, s.titre, s.description, s.tarif, s.rayon, s.image, s.date_creation,
+                  u.prenom AS rep_prenom, u.nom AS rep_nom, u.email AS rep_email,
+                  (SELECT COUNT(*) FROM reservation r WHERE r.service_id = s.id) AS nb_reservations
+           FROM service s
+           INNER JOIN reparateur rep ON rep.id_utilisateur = s.reparateur_id
+           INNER JOIN utilisateur u ON u.id = rep.id_utilisateur
+           ORDER BY s.date_creation DESC"""
+    )
+
+
+def supprimer_par_moderateur(service_id):
+    """Supprime un service abusif et renvoie la ligne (pour nettoyer son image)."""
+    srv = db.one("SELECT * FROM service WHERE id = %s", (service_id,))
+    if not srv:
+        return None
+    db.execute("DELETE FROM service WHERE id = %s", (service_id,))
+    return srv

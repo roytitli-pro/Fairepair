@@ -9,6 +9,10 @@ from core import auth, helpers as h
 import config
 
 
+def get(champ, defaut=""):
+    return request.args.get(champ, defaut)
+
+
 def post(champ, defaut=""):
     return request.form.get(champ, defaut)
 

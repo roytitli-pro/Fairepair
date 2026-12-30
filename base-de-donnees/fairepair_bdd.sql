@@ -31,7 +31,8 @@ CREATE TABLE utilisateur (
     tentatives_secret INT NOT NULL DEFAULT 0,   -- nb d'échecs sur le mot secret (3 max → blocage)
     blocage_secret_jusqua DATETIME NULL,        -- blocage temporaire du mot secret après 3 échecs (15 min)
     cgu_acceptee_at DATETIME NULL,             -- trace RGPD : date d'acceptation des CGU
-    cgu_version     VARCHAR(10) NULL           -- trace RGPD : version des CGU acceptées
+    cgu_version     VARCHAR(10) NULL,          -- trace RGPD : version des CGU acceptées
+    statut_compte   ENUM('actif','suspendu') NOT NULL DEFAULT 'actif' -- modération des comptes
 ) ENGINE=InnoDB;
 
 -- =========================================================
@@ -142,6 +143,7 @@ CREATE TABLE avis (
     date_avis      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     reservation_id INT NOT NULL UNIQUE, -- UNIQUE car 0,1 côté réservation
     moderateur_id  INT NULL,            -- NULL tant que l'avis n'a pas été modéré
+    statut         ENUM('en_attente','valide','masque') NOT NULL DEFAULT 'en_attente',
 
     CONSTRAINT fk_avis_reservation
         FOREIGN KEY (reservation_id) REFERENCES reservation(id)
@@ -169,6 +171,8 @@ CREATE TABLE signalement (
     reservation_id   INT NOT NULL,
     client_id        INT NOT NULL, -- celui qui signale
     moderateur_id    INT NULL,     -- NULL tant que le signalement n'a pas été traité
+    reponse          TEXT NULL,    -- réponse du modérateur au client
+    date_reponse     DATETIME NULL,
 
     CONSTRAINT fk_signalement_reservation
         FOREIGN KEY (reservation_id) REFERENCES reservation(id)
@@ -181,39 +185,6 @@ CREATE TABLE signalement (
     CONSTRAINT fk_signalement_moderateur
         FOREIGN KEY (moderateur_id) REFERENCES moderateur(id_utilisateur)
         ON DELETE SET NULL
-
-    
-) ENGINE=InnoDB;
-
--- ======================================================================
--- Table SIGNALEMENT
--- Porte sur une réservation, fait par un client,
--- peut être traité par un modérateur (id_moderateur NULL = non traité)
--- =========================================================
-CREATE TABLE signalement (
-    id               INT AUTO_INCREMENT PRIMARY KEY,
-    motif            VARCHAR(100) NOT NULL,
-    description      TEXT         NOT NULL,
-    statut           ENUM('ouvert', 'en_cours', 'resolu', 'rejete')
-                     NOT NULL DEFAULT 'ouvert',
-    date_signalement DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    reservation_id   INT NOT NULL,
-    client_id        INT NOT NULL, -- celui qui signale
-    moderateur_id    INT NULL,     -- NULL tant que le signalement n'a pas été traité
-
-    CONSTRAINT fk_signalement_reservation
-        FOREIGN KEY (reservation_id) REFERENCES reservation(id)
-        ON DELETE CASCADE,
-
-    CONSTRAINT fk_signalement_client
-        FOREIGN KEY (client_id) REFERENCES client(id_utilisateur)
-        ON DELETE CASCADE,
-
-    CONSTRAINT fk_signalement_moderateur
-        FOREIGN KEY (moderateur_id) REFERENCES moderateur(id_utilisateur)
-        ON DELETE SET NULL
-
-    
 ) ENGINE=InnoDB;
 
 -- =========================================================

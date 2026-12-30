@@ -41,7 +41,7 @@ def restore():
         h.supprimer_cookie_memorise()
         return
     user = utilisateur.trouver(user_id)
-    if not user:
+    if not user or user.get("statut_compte") == "suspendu":
         auth_remember.supprimer(token)
         h.supprimer_cookie_memorise()
         return
@@ -82,6 +82,12 @@ def is_moderateur():
 def role():
     r = roles()
     return r[0] if r else None
+
+
+def compte_suspendu():
+    """Vrai si l'utilisateur connecté a été suspendu par un modérateur."""
+    u = user()
+    return bool(u and u.get("statut_compte") == "suspendu")
 
 
 def mot_secret_defini():

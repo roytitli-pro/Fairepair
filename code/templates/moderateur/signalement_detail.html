@@ -19,6 +19,16 @@
     </p>
 </div>
 
+{% if signalement.reponse %}
+    <div class="card">
+        <h2>✉️ Réponse du modérateur</h2>
+        <p>{{ signalement.reponse|nl2br }}</p>
+        {% if signalement.date_reponse %}
+            <p class="muted">Envoyée le {{ signalement.date_reponse|date_fr }}</p>
+        {% endif %}
+    </div>
+{% endif %}
+
 <h2>Réservation concernée</h2>
 <table class="table">
     <tbody>
@@ -42,6 +52,9 @@
                 </option>
             {% endfor %}
         </select>
+    </label>
+    <label>Réponse au client (facultative)
+        <textarea name="reponse" rows="4" placeholder="Expliquez la décision prise…">{{ form_data.get('reponse', signalement.reponse or '') }}</textarea>
     </label>
     <button type="submit">Enregistrer</button>
 </form>

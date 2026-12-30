@@ -33,7 +33,7 @@ app = Flask(
 )
 app.secret_key = "fairrepair-session-cle-locale-2026"
 
-# Table des 32 routes de l'ancien public/index.php
+# Table des routes (32 routes d'origine + 5 pour compléter le cahier des charges)
 ROUTES = {
     "accueil": (ctrl_home, "index"),
     "": (ctrl_home, "index"),
@@ -51,6 +51,7 @@ ROUTES = {
     "profil": (ctrl_profil, "index"),
     "reservationNouvelle": (ctrl_reservation, "nouvelle"),
     "mesReservations": (ctrl_reservation, "mes_reservations"),
+    "reservationModifier": (ctrl_reservation, "modifier"),
     "reservationAnnuler": (ctrl_reservation, "annuler"),
     "paiement": (ctrl_paiement, "index"),
     "paiementValidation": (ctrl_paiement, "validation"),
@@ -63,7 +64,11 @@ ROUTES = {
     "mesServices": (ctrl_reparateur, "mes_services"),
     "editerService": (ctrl_reparateur, "editer_service"),
     "mesGains": (ctrl_reparateur, "mes_gains"),
+    "mesAvis": (ctrl_reparateur, "mes_avis"),
     "moderateurAccueil": (ctrl_moderateur, "accueil"),
+    "moderateurUtilisateurs": (ctrl_moderateur, "utilisateurs"),
+    "moderateurUtilisateurAction": (ctrl_moderateur, "utilisateur_action"),
+    "moderateurServices": (ctrl_moderateur, "services"),
     "signalements": (ctrl_moderateur, "signalements"),
     "signalementDetail": (ctrl_moderateur, "signalement_detail"),
     "avisModeration": (ctrl_moderateur, "avis_moderation"),
@@ -76,7 +81,11 @@ app.jinja_env.filters.update(ctrl_base.filtres())
 @app.before_request
 def _avant_requete():
     auth.restore()
-    g.current_route = request.args.get("route", "accueil")
+    route = request.args.get("route", "accueil")
+    if route != "deconnexion" and auth.compte_suspendu():
+        auth.logout()
+        h.set_flash("error", "Votre compte est suspendu. Contactez l'équipe de modération.")
+    g.current_route = route
 
 
 @app.after_request

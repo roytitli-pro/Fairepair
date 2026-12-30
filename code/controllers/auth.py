@@ -109,6 +109,8 @@ def mot_de_passe_oublie():
                 succes = True
             elif resultat == "bloque":
                 errors.append("Trop de tentatives échouées sur le mot secret. Compte temporairement bloqué, réessayez dans 15 minutes.")
+            elif resultat == "suspendu":
+                errors.append("Votre compte est suspendu. Contactez l'équipe de modération.")
             else:
                 errors.append("Email ou mot secret incorrect. Le mot secret se définit dans votre profil.")
 

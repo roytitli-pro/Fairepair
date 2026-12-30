@@ -16,6 +16,11 @@
                     <input type="hidden" name="action" value="valider">
                     <button type="submit" class="btn btn-small">✅ Valider</button>
                 </form>
+                <form method="post" onsubmit="return confirm('Masquer cet avis abusif ? Il ne sera plus public.');">
+                    <input type="hidden" name="avis_id" value="{{ a.id|int }}">
+                    <input type="hidden" name="action" value="masquer">
+                    <button type="submit" class="btn btn-small">🙈 Masquer</button>
+                </form>
                 <form method="post" onsubmit="return confirm('Supprimer définitivement cet avis ?');">
                     <input type="hidden" name="avis_id" value="{{ a.id|int }}">
                     <input type="hidden" name="action" value="supprimer">
@@ -35,6 +40,7 @@
                 <th>Commentaire</th>
                 <th>Service</th>
                 <th>Validé par</th>
+                <th>Statut</th>
                 <th>Action</th>
             </tr>
         </thead>
@@ -46,6 +52,26 @@
                 <td>{{ a.service_titre }}</td>
                 <td>{{ a.mod_prenom ~ ' ' ~ a.mod_nom }}</td>
                 <td>
+                    {% if a.statut == 'masque' %}
+                        <span class="badge badge-annulee">Masqué</span>
+                    {% else %}
+                        <span class="badge badge-confirmee">Validé</span>
+                    {% endif %}
+                </td>
+                <td class="actions">
+                    {% if a.statut == 'masque' %}
+                        <form method="post">
+                            <input type="hidden" name="avis_id" value="{{ a.id|int }}">
+                            <input type="hidden" name="action" value="valider">
+                            <button type="submit" class="btn btn-small">Réhabiliter</button>
+                        </form>
+                    {% else %}
+                        <form method="post" onsubmit="return confirm('Masquer cet avis ?');">
+                            <input type="hidden" name="avis_id" value="{{ a.id|int }}">
+                            <input type="hidden" name="action" value="masquer">
+                            <button type="submit" class="btn btn-small">Masquer</button>
+                        </form>
+                    {% endif %}
                     <form method="post" onsubmit="return confirm('Supprimer définitivement cet avis ?');">
                         <input type="hidden" name="avis_id" value="{{ a.id|int }}">
                         <input type="hidden" name="action" value="supprimer">

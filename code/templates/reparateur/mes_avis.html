@@ -1,0 +1,29 @@
+<h1>Avis reçus ({{ avis|length }})</h1>
+<p class="muted">Avis laissés par les clients sur vos services. Seuls les avis validés sont publiés.</p>
+
+{% if not avis %}
+    <p>Vous n'avez pas encore reçu d'avis.</p>
+{% else %}
+    {% for a in avis %}
+        <div class="card avis-item">
+            <p>
+                <strong>{{ a.note|etiles }} ({{ a.note|int }}/5)</strong>
+                — {{ a.cli_prenom ~ ' ' ~ a.cli_nom }}
+                <span class="muted">({{ a.date_avis|date_fr_court }})</span>
+            </p>
+            {% if a.commentaire %}
+                <p>{{ a.commentaire|nl2br }}</p>
+            {% endif %}
+            <p class="muted">
+                Service : {{ a.service_titre }} ·
+                {% if a.statut == 'valide' %}
+                    <span class="badge badge-confirmee">✔ Publié</span>
+                {% elif a.statut == 'masque' %}
+                    <span class="badge badge-annulee">Masqué par la modération</span>
+                {% else %}
+                    <span class="badge badge-pending">En attente de modération</span>
+                {% endif %}
+            </p>
+        </div>
+    {% endfor %}
+{% endif %}

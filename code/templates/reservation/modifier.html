@@ -1,0 +1,26 @@
+{% set adresse = form_data.get('adresse_intervention', reservation.adresse_intervention) %}
+{% set date_initiale = (reservation.date_intervention|string|replace(' ', 'T'))[:16] %}
+{% set date = form_data.get('date_intervention', date_initiale) %}
+<h1>Modifier la réservation #{{ reservation.id|int }}</h1>
+<p class="muted">Service : <strong>{{ reservation.service_titre }}</strong></p>
+
+{% if errors %}
+    <div class="alert alert-error">
+        <ul>
+            {% for error in errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+<form method="post" class="form">
+    <label>Adresse d'intervention
+        <input type="text" name="adresse_intervention" value="{{ adresse }}" required>
+    </label>
+    <label>Date et heure souhaitées
+        <input type="datetime-local" name="date_intervention" value="{{ date }}" required>
+    </label>
+    <button type="submit">Enregistrer les modifications</button>
+    <a href="{{ url('mesReservations') }}">Annuler</a>
+</form>

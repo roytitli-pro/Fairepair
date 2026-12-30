@@ -17,7 +17,7 @@ def trouver(user_id):
 
 def trouver_par_email(email):
     return db.one(
-        """SELECT id, prenom, nom, email, mot_de_passe, mot_secret,
+        """SELECT id, prenom, nom, email, mot_de_passe, mot_secret, statut_compte,
                   tentatives_connexion, blocage_jusqua
            FROM utilisateur WHERE email = %s""",
         (email,),
@@ -90,6 +90,12 @@ def verifier_connexion(email, mot_de_passe):
         "UPDATE utilisateur SET tentatives_connexion = 0, blocage_jusqua = NULL WHERE id = %s",
         (user["id"],),
     )
+    if user.get("statut_compte") == "suspendu":
+        return {
+            "ok": False,
+            "message": "Votre compte est suspendu. Contactez l'équipe de modération.",
+            "user": None,
+        }
     return {"ok": True, "message": None, "user": user}
 
 
@@ -152,6 +158,8 @@ def reinitialiser_par_mot_secret(email, mot_secret, nouveau_mot_de_passe):
     user = trouver_par_email(email)
     if not user:
         return "echec"
+    if user.get("statut_compte") == "suspendu":
+        return "suspendu"
     user_id = int(user["id"])
     if blocage_secret_restant(user_id) is not None:
         return "bloque"
@@ -211,3 +219,56 @@ def maj_infos_reparateur(user_id, entreprise, siret, description, latitude=None,
            WHERE id_utilisateur = %s""",
         (entreprise, siret, description, latitude, longitude, user_id),
     )
+
+
+# ============================================================
+#  Modération des comptes (cahier des charges 2.3)
+# ============================================================
+def roles_de(user_id):
+    return [
+        r for r in ("client", "reparateur", "moderateur")
+        if db.one(f"SELECT 1 AS ok FROM {r} WHERE id_utilisateur = %s", (user_id,))
+    ]
+
+
+def tous_pour_moderation(role="", recherche=""):
+    """Liste des comptes avec leurs rôles ; filtrable par rôle et par nom/email."""
+    sql = """SELECT u.id, u.prenom, u.nom, u.email, u.telephone, u.ville,
+                    u.date_creation, u.statut_compte,
+                    (SELECT COUNT(*) FROM client c WHERE c.id_utilisateur = u.id) AS est_client,
+                    (SELECT COUNT(*) FROM reparateur r WHERE r.id_utilisateur = u.id) AS est_reparateur,
+                    (SELECT COUNT(*) FROM moderateur m WHERE m.id_utilisateur = u.id) AS est_moderateur,
+                    (SELECT COUNT(*) FROM reservation res WHERE res.client_id = u.id) AS nb_reservations,
+                    (SELECT COUNT(*) FROM service s WHERE s.reparateur_id = u.id) AS nb_services
+             FROM utilisateur u
+             WHERE 1 = 1"""
+    params = []
+    if role in ("client", "reparateur", "moderateur"):
+        sql += f" AND EXISTS (SELECT 1 FROM {role} r WHERE r.id_utilisateur = u.id)"
+    if recherche:
+        sql += " AND (u.nom LIKE %s OR u.prenom LIKE %s OR u.email LIKE %s)"
+        like = "%" + recherche + "%"
+        params.extend([like, like, like])
+    sql += " ORDER BY u.date_creation DESC, u.id DESC"
+    return db.query(sql, params)
+
+
+def suspendre(user_id):
+    return db.execute(
+        "UPDATE utilisateur SET statut_compte = 'suspendu' WHERE id = %s",
+        (user_id,),
+    )
+
+
+def reactiver(user_id):
+    return db.execute(
+        "UPDATE utilisateur SET statut_compte = 'actif', tentatives_connexion = 0, blocage_jusqua = NULL "
+        "WHERE id = %s",
+        (user_id,),
+    )
+
+
+def supprimer(user_id):
+    """Suppression en cascade (réservations, services, avis, signalements…)."""
+    db.execute("DELETE FROM auth_remember WHERE user_id = %s", (user_id,))
+    return db.execute("DELETE FROM utilisateur WHERE id = %s", (user_id,))

@@ -87,6 +87,7 @@
                 </td>
                 <td class="actions">
                     {% if r.statut == 'en_attente' %}
+                        <a href="{{ url('reservationModifier', {'id': r.id}) }}">Modifier</a>
                         <a href="{{ url('reservationAnnuler', {'id': r.id}) }}" onclick="return confirm('Annuler cette réservation ?');">Annuler</a>
                     {% endif %}
                     {% if r.statut == 'terminee' %}

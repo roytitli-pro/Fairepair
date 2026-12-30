@@ -1,0 +1,80 @@
+<h1>Gestion des comptes ({{ utilisateurs|length }})</h1>
+<p class="muted">Consulter, suspendre, réactiver ou supprimer un compte client ou réparateur.</p>
+
+<form method="get" action="{{ url('moderateurUtilisateurs') }}" class="form">
+    <label>Rechercher (nom, prénom ou email)
+        <input type="text" name="q" value="{{ recherche }}" placeholder="Ex. : marc, @test.fr">
+    </label>
+    <label>Rôle
+        <select name="role">
+            <option value="" {{ 'selected' if roleFiltre == '' else '' }}>Tous</option>
+            <option value="client" {{ 'selected' if roleFiltre == 'client' else '' }}>Clients</option>
+            <option value="reparateur" {{ 'selected' if roleFiltre == 'reparateur' else '' }}>Réparateurs</option>
+            <option value="moderateur" {{ 'selected' if roleFiltre == 'moderateur' else '' }}>Modérateurs</option>
+        </select>
+    </label>
+    <button type="submit">Filtrer</button>
+</form>
+
+{% if not utilisateurs %}
+    <p>Aucun compte ne correspond à cette recherche.</p>
+{% else %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Utilisateur</th>
+                <th>Rôles</th>
+                <th>Contact</th>
+                <th>Activité</th>
+                <th>Statut</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for u in utilisateurs %}
+            <tr>
+                <td>
+                    <strong>{{ u.prenom ~ ' ' ~ u.nom }}</strong><br>
+                    <span class="muted">#{{ u.id|int }} · inscrit le {{ u.date_creation|date_fr_court }}</span>
+                </td>
+                <td>
+                    {% if u.est_client %}<span class="badge badge-pending">Client</span>{% endif %}
+                    {% if u.est_reparateur %}<span class="badge badge-confirmee">Réparateur</span>{% endif %}
+                    {% if u.est_moderateur %}<span class="badge badge-role">Modérateur</span>{% endif %}
+                </td>
+                <td>{{ u.email }}{% if u.ville %}<br><span class="muted">{{ u.ville }}</span>{% endif %}</td>
+                <td class="muted">{{ u.nb_reservations|int }} réservation(s) · {{ u.nb_services|int }} service(s)</td>
+                <td>
+                    {% if u.statut_compte == 'suspendu' %}
+                        <span class="badge badge-annulee">Suspendu</span>
+                    {% else %}
+                        <span class="badge badge-confirmee">Actif</span>
+                    {% endif %}
+                </td>
+                <td class="actions">
+                    {% if not u.est_moderateur and u.id|int != currentUserId() %}
+                        <form method="post" action="{{ url('moderateurUtilisateurAction') }}">
+                            <input type="hidden" name="utilisateur_id" value="{{ u.id|int }}">
+                            {% if u.statut_compte == 'suspendu' %}
+                                <input type="hidden" name="action" value="reactiver">
+                                <button type="submit" class="btn btn-small">Réactiver</button>
+                            {% else %}
+                                <input type="hidden" name="action" value="suspendre">
+                                <button type="submit" class="btn btn-small" onclick="return confirm('Suspendre ce compte ?');">Suspendre</button>
+                            {% endif %}
+                        </form>
+                        <form method="post" action="{{ url('moderateurUtilisateurAction') }}"
+                              onsubmit="return confirm('Supprimer définitivement ce compte et toutes ses données ?');">
+                            <input type="hidden" name="utilisateur_id" value="{{ u.id|int }}">
+                            <input type="hidden" name="action" value="supprimer">
+                            <button type="submit" class="btn btn-small btn-danger">Supprimer</button>
+                        </form>
+                    {% else %}
+                        <span class="muted">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endif %}

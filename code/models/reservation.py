@@ -26,6 +26,28 @@ def mes_reservations(client_id):
     )
 
 
+def appartenant_a_client(reservation_id, client_id, statut="en_attente"):
+    """Réservation modifiable par son client (cahier des charges 2.1)."""
+    return db.one(
+        """SELECT r.*, s.titre AS service_titre
+           FROM reservation r
+           INNER JOIN service s ON s.id = r.service_id
+           WHERE r.id = %s AND r.client_id = %s AND r.statut = %s""",
+        (reservation_id, client_id, statut),
+    )
+
+
+def modifier(reservation_id, client_id, adresse, date):
+    with db.get().cursor() as cur:
+        cur.execute(
+            """UPDATE reservation
+               SET adresse_intervention = %s, date_intervention = %s
+               WHERE id = %s AND client_id = %s AND statut = 'en_attente'""",
+            (adresse, date, reservation_id, client_id),
+        )
+        return cur.rowcount > 0
+
+
 def annuler(reservation_id, client_id):
     with db.get().cursor() as cur:
         cur.execute(

@@ -12,6 +12,7 @@
                 <th>Réparateur</th>
                 <th>Motif</th>
                 <th>Date</th>
+                <th>Réponse</th>
                 <th>Action</th>
             </tr>
         </thead>
@@ -24,6 +25,7 @@
                 <td>{{ sg.rep_prenom ~ ' ' ~ sg.rep_nom }}</td>
                 <td>{{ sg.motif }}</td>
                 <td>{{ sg.date_signalement|date_fr }}</td>
+                <td>{{ '✉️ Oui' if sg.reponse else '—' }}</td>
                 <td><a href="{{ url('signalementDetail', {'id': sg.id}) }}">Traiter</a></td>
             </tr>
         {% endfor %}

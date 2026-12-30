@@ -1,24 +1,11 @@
-"""Espace réparateur : rendez-vous, services, gains, profil public."""
-import os
-
+"""Espace réparateur : rendez-vous, services, gains, avis reçus, profil public."""
 from flask import request
 
 from core import auth, helpers as h
 from models import avis, devis, reparateur, reservation, service
 from controllers import base as c
 
-_UPLOADS_ABSOLUS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "static"))
-
-
-def _supprimer_fichier(chemin_relatif):
-    if not chemin_relatif:
-        return
-    chemin = os.path.abspath(os.path.join(_UPLOADS_ABSOLUS, chemin_relatif))
-    if chemin.startswith(_UPLOADS_ABSOLUS + os.sep) and os.path.isfile(chemin):
-        try:
-            os.remove(chemin)
-        except OSError:
-            pass
+_supprimer_fichier = h.supprimer_fichier_upload
 
 
 def _valider_service(errors):
@@ -215,5 +202,18 @@ def mes_gains():
             "lignes": reservation.detail_gains(rep_id),
         },
         "Mes gains",
+        "sidebar",
+    )
+
+
+def mes_avis():
+    """Avis laissés par les clients sur les services du réparateur (2.2)."""
+    redir = auth.require_reparateur()
+    if redir:
+        return redir
+    return c.render(
+        "reparateur/mes_avis",
+        {"avis": avis.pour_reparateur(auth.id())},
+        "Avis reçus",
         "sidebar",
     )

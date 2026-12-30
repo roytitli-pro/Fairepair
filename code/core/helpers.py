@@ -193,6 +193,19 @@ def gerer_upload(champ, errors):
     return "assets/uploads/" + nom
 
 
+def supprimer_fichier_upload(chemin_relatif):
+    """Supprime une image uploadée, uniquement dans static/uploads."""
+    if not chemin_relatif:
+        return
+    base = os.path.abspath(UPLOAD_DIR)
+    chemin = os.path.abspath(os.path.join(base, "..", chemin_relatif))
+    if chemin.startswith(base + os.sep) and os.path.isfile(chemin):
+        try:
+            os.remove(chemin)
+        except OSError:
+            pass
+
+
 # ============================================================
 #  Politique de mot de passe (CNIL / RGPD)
 #  Retourne la liste des non-conformités ; vide = valide.
